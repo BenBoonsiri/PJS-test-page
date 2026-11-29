@@ -18,7 +18,8 @@
     ?test=1             send OpenRTB test=1 (adserver always injects the ad
                           context script for these bids)
     ?deal=<id>          send this deal ID on every slot (imp.pmp). Without
-                          test=1 this is a real, billable bid.
+                          test=1 this is a real, billable bid. The Deal ID
+                          box in the top bar sets this param and reloads.
     ?scriptUrl=<url>    override the sa-ad-context-script src in the winning
                           creative with this URL before rendering. Implies a
                           page-controlled render (skips GoogleTag) and is meant
@@ -109,7 +110,20 @@
       font-size: .8rem;
       font-family: var(--mono);
     }
-    .top .actions { display: flex; gap: .5rem; align-items: center; }
+    .top .actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+
+    .deal-form { display: flex; gap: .35rem; align-items: center; margin: 0; }
+    .deal-form input {
+      width: 11rem;
+      padding: .35rem .55rem;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: .78rem;
+    }
+    .deal-form input:focus { outline: none; border-color: var(--text); }
 
     /* ---- sections ---- */
     section { margin-bottom: 2.5rem; }
@@ -426,8 +440,10 @@
     @media (max-width: 600px) {
       .wrap { padding: 1.5rem 1rem 3rem; }
       .request-row { grid-template-columns: 75px minmax(0, 1fr) auto; }
+      .top { flex-wrap: wrap; }
       .top h1 { font-size: .9rem; }
       .top .tag { display: none; }
+      .deal-form input { width: 8rem; }
     }
 
     .copy-flash { animation: flash .5s ease; }
@@ -502,6 +518,10 @@
         <h1>Prebid Test</h1>
       </div>
       <div class="actions">
+        <form id="deal-form" class="deal-form" title="Sends this deal ID on every slot. Without test=1, bids are real and billable.">
+          <input id="deal-input" type="text" placeholder="Deal ID" aria-label="Deal ID" spellcheck="false" autocomplete="off">
+          <button type="submit">Apply</button>
+        </form>
         <span id="status" class="mono" style="font-size:.75rem;color:var(--muted)"><span class="dot live"></span>loading</span>
         <button id="btn-refresh" class="primary">Refresh bids</button>
       </div>
@@ -701,6 +721,15 @@
       $('btn-refresh').addEventListener('click', function () {
         logLine('info', 'manual refresh');
         runAuction();
+      });
+      $('deal-input').value = DEAL_ID;
+      $('deal-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var next = new URLSearchParams(window.location.search);
+        var deal = $('deal-input').value.trim();
+        if (deal) next.set('deal', deal); else next.delete('deal');
+        var qs = next.toString();
+        window.location.href = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
       });
       $('btn-clear-log').addEventListener('click', function () { $('log').innerHTML = ''; });
     }
